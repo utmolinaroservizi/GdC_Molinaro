@@ -14,9 +14,13 @@ import {
   getTutteLeQualifiche, aggiungiQualifica, rimuoviQualifica,
   getCatalogo, aggiungiAlCatalogo,
   getUtenti, aggiornaUtente,
-  calcolaStatistiche, reportInCSV, scarica
+  calcolaStatistiche, reportInCSV, scarica,
+  getFirme, salvaFirma, eliminaFirma, FIRME_PREDEFINITE,
+  importaElencoModello, luogoCantiere
 } from './store.js';
 import { collegaTutteLeDettature, dettaturaDisponibile } from './dettatura.js';
+import { anteprima as anteprimaGiornale } from './giornale.js';
+import { disegnaFirma as padFirma, scegliFotoFirma } from './firma.js';
 import {
   $, $$, esc, toast, iniziali, oggiISO, dataIT, dataEstesa, istanteIT,
   loader, vuoto, erroreBox, scegli, conferma, form, sheet, sorveglianzaRete
@@ -26,6 +30,7 @@ import {
 
 let me = null;
 let anagrafiche = { cantieri: [], dipendenti: [], mezzi: [] };
+let firme = {};            // dipendenteId -> { img, nome }
 let paginaCorrente = 'home';
 
 /* =============================================================== avvio ==== */
@@ -71,6 +76,8 @@ function avvia() {
 async function caricaAnagrafiche() {
   try { anagrafiche = await getAnagrafiche(); }
   catch (e) { console.warn('[anagrafiche]', e); }
+  try { firme = await getFirme(); }
+  catch (e) { console.warn('[firme]', e); }
 }
 
 /* ========================================================== navigazione === */
@@ -118,6 +125,10 @@ function collegaEventi() {
 
   $('#stat-periodo').addEventListener('change', renderStat);
   $('#btn-nuovo-utente').addEventListener('click', creaUtenteDialog);
+  $('#btn-home-cantiere').addEventListener('click', async () => {
+    const c = await nuovoCantiereDialog();
+    if (c && paginaCorrente === 'anag') renderAnag('cantieri');
+  });
 
   wireNuovo();
 }
@@ -150,17 +161,30 @@ const tile = (v, l) => `<div class="stat-card"><div class="stat-val">${v}</div><
 
 /* =========================================================== NUOVO REPORT = */
 
-const scelta = { cantiere: null, dipendenti: [], mezzi: [] };
+const scelta = { cantiere: null, dipendenti: [], mezzi: [], firma: null };
 let idModifica = null;
 let dettatureCollegate = false;
 
 function wireNuovo() {
   $('#pick-cantiere').addEventListener('click', async () => {
-    if (!anagrafiche.cantieri.length) { toast('Nessun cantiere disponibile. Chiedi al responsabile di aggiungerli.', 'warn', 4500); return; }
-    const r = await scegli({ titolo: 'Seleziona cantiere', elementi: anagrafiche.cantieri,
-      selezionati: scelta.cantiere ? [scelta.cantiere.id] : [], multiplo: false });
-    if (r && r.length) { scelta.cantiere = r[0]; disegnaCantiere(); salvaBozza(); }
+    const NUOVO = '__nuovo_cantiere__';
+    const r = await scegli({ titolo: 'Seleziona cantiere', multiplo: false,
+      elementi: [{ id: NUOVO, nome: '➕ Nuovo cantiere', sub: 'Crea un cantiere che non è ancora in elenco' }, ...anagrafiche.cantieri],
+      selezionati: scelta.cantiere ? [scelta.cantiere.id] : [] });
+    if (!r || !r.length) return;
+    const c = r[0].id === NUOVO ? await nuovoCantiereDialog() : r[0];
+    if (c) { scelta.cantiere = c; disegnaCantiere(); salvaBozza(); }
   });
+
+  $('#btn-firma-scegli').addEventListener('click', async () => {
+    const f = await scegliFirmaReport();
+    if (f) { scelta.firma = f; disegnaFirmaReport(); salvaBozza(); }
+  });
+  $('#btn-firma-disegna').addEventListener('click', async () => {
+    const img = await padFirma({ titolo: 'Firma addetto', nome: me.nome });
+    if (img) { scelta.firma = { nome: me.nome, img }; disegnaFirmaReport(); salvaBozza(); }
+  });
+  $('#btn-firma-togli').addEventListener('click', () => { scelta.firma = null; disegnaFirmaReport(); salvaBozza(); });
 
   $('#pick-dipendenti').addEventListener('click', async () => {
     const r = await scegli({ titolo: 'Seleziona dipendenti', elementi: anagrafiche.dipendenti,
@@ -212,8 +236,8 @@ async function initNuovo() {
 function resetForm() {
   $('#f-data').value = oggiISO();
   ['f-spese', 'f-materiali', 'f-descrizione'].forEach((id) => { $(`#${id}`).value = ''; });
-  scelta.cantiere = null; scelta.dipendenti = []; scelta.mezzi = [];
-  disegnaCantiere(); disegnaChip('dipendenti'); disegnaChip('mezzi');
+  scelta.cantiere = null; scelta.dipendenti = []; scelta.mezzi = []; scelta.firma = null;
+  disegnaCantiere(); disegnaChip('dipendenti'); disegnaChip('mezzi'); disegnaFirmaReport();
   $('#nuovo-err').innerHTML = '';
 }
 
@@ -225,7 +249,42 @@ function applicaDati(d) {
   scelta.cantiere = d.cantiere || null;
   scelta.dipendenti = d.dipendenti || [];
   scelta.mezzi = d.mezzi || [];
-  disegnaCantiere(); disegnaChip('dipendenti'); disegnaChip('mezzi');
+  scelta.firma = d.firma || null;
+  disegnaCantiere(); disegnaChip('dipendenti'); disegnaChip('mezzi'); disegnaFirmaReport();
+}
+
+/* ------------------------------------------------------- firma nel report - */
+
+function disegnaFirmaReport() {
+  const box = $('#firma-box');
+  const f = scelta.firma;
+  box.innerHTML = f?.img ? `<img src="${esc(f.img)}" alt="Firma">` : '<span class="vuota">Nessuna firma</span>';
+  $('#firma-nome').textContent = f?.img && f.nome ? `Firma di ${f.nome}` : '';
+  $('#btn-firma-togli').classList.toggle('hidden', !f?.img);
+}
+
+/** Elenco delle firme disponibili: prima la squadra del giorno, poi gli altri
+ *  dipendenti con firma, poi le firme della cartella, poi «carica foto». */
+async function scegliFirmaReport() {
+  if (!Object.keys(firme).length) { try { firme = await getFirme(); } catch {} }
+  const inSquadra = new Set(scelta.dipendenti.map((d) => d.id));
+  const conFirma = anagrafiche.dipendenti.filter((d) => firme[d.id]?.img)
+    .sort((a, b) => Number(inSquadra.has(b.id)) - Number(inSquadra.has(a.id)));
+  const FOTO = '__foto__';
+  const elementi = [
+    ...conFirma.map((d) => ({ id: d.id, nome: d.nome, sub: inSquadra.has(d.id) ? 'In squadra oggi · firma salvata' : 'Firma salvata', img: firme[d.id].img })),
+    ...FIRME_PREDEFINITE.map((f) => ({ id: f.id, nome: f.nome, sub: 'Firma predefinita', img: f.img })),
+    { id: FOTO, nome: '📷 Carica foto della firma', sub: 'Foto di una firma su carta: lo sfondo viene tolto' }
+  ];
+  const r = await scegli({ titolo: 'Scegli la firma', elementi, multiplo: false });
+  if (!r || !r.length) return null;
+  if (r[0].id === FOTO) {
+    const img = await scegliFotoFirma();
+    if (!img) { toast('Nessuna firma rilevata nella foto.', 'warn'); return null; }
+    return { nome: '', img };
+  }
+  const predefinita = FIRME_PREDEFINITE.some((f) => f.id === r[0].id);
+  return { nome: predefinita ? '' : r[0].nome, img: r[0].img };
 }
 
 function disegnaCantiere() {
@@ -253,7 +312,7 @@ function salvaBozza() {
     localStorage.setItem(CHIAVE_BOZZA(), JSON.stringify({
       data: $('#f-data').value, spese: $('#f-spese').value,
       materiali: $('#f-materiali').value, descrizione: $('#f-descrizione').value,
-      cantiere: scelta.cantiere, dipendenti: scelta.dipendenti, mezzi: scelta.mezzi
+      cantiere: scelta.cantiere, dipendenti: scelta.dipendenti, mezzi: scelta.mezzi, firma: scelta.firma
     }));
   } catch {}
 }
@@ -268,8 +327,8 @@ async function modificaReport(id) {
   $('#btn-invia').textContent = 'Salva modifiche';
   applicaDati({
     data: r.data, spese: r.spese, materiali: r.materiali, descrizione: r.descrizione,
-    cantiere: anagrafiche.cantieri.find((c) => c.id === r.cantiereId) || { id: r.cantiereId, nome: r.cantiereNome, sub: '' },
-    dipendenti: r.dipendenti || [], mezzi: r.mezzi || []
+    cantiere: anagrafiche.cantieri.find((c) => c.id === r.cantiereId) || { id: r.cantiereId, nome: r.cantiereNome, sub: r.cantiereLuogo || '', luogo: r.cantiereLuogo || '' },
+    dipendenti: r.dipendenti || [], mezzi: r.mezzi || [], firma: r.firma || null
   });
 }
 
@@ -290,8 +349,11 @@ async function inviaReport() {
 
   const dati = {
     data: $('#f-data').value, cantiereId: scelta.cantiere.id, cantiereNome: scelta.cantiere.nome,
+    cantiereLuogo: scelta.cantiere.luogo ?? luogoCantiere(scelta.cantiere.raw || {}),
     spese: $('#f-spese').value, materiali: $('#f-materiali').value, descrizione: $('#f-descrizione').value,
-    dipendenti: scelta.dipendenti, mezzi: scelta.mezzi
+    dipendenti: scelta.dipendenti.map(({ id, nome }) => ({ id, nome })),
+    mezzi: scelta.mezzi.map(({ id, nome }) => ({ id, nome })),
+    firma: scelta.firma?.img ? { nome: scelta.firma.nome || '', img: scelta.firma.img } : null
   };
 
   const conclusa = idModifica ? aggiornaReport(idModifica, dati) : creaReport(dati, me);
@@ -409,10 +471,11 @@ async function apriReport(id) {
     blocco('Spese', r.spese),
     blocco('Materiali', r.materiali),
     blocco('Descrizione lavori', r.descrizione),
+    r.firma?.img ? `<div class="detail"><div class="detail-label">Firma addetto${r.firma.nome ? ' · ' + esc(r.firma.nome) : ''}</div><img class="firma-thumb" src="${esc(r.firma.img)}" alt="Firma"></div>` : '',
     `<div class="detail"><span class="badge badge-${r.stato === 'approvato' ? 'approvato' : 'inviato'}">${r.stato === 'approvato' ? 'Approvato' : 'Da approvare'}</span></div>`
   ].join('');
 
-  const azioni = [];
+  const azioni = [{ label: 'Giornale di cantiere (PDF)', tipo: 'btn-soft', onClick: () => apriGiornale(r) }];
   if (isResp()) {
     azioni.push({ label: r.stato === 'approvato' ? 'Riporta in «da approvare»' : 'Approva report', tipo: 'btn-green',
       onClick: async (chiudi) => {
@@ -427,6 +490,14 @@ async function apriReport(id) {
   azioni.push({ label: 'Chiudi', tipo: 'btn-outline', onClick: (chiudi) => chiudi() });
 
   sheet({ titolo: r.cantiereNome || 'Report', html, azioni });
+}
+
+async function apriGiornale(r) {
+  if (!anagrafiche.dipendenti.length && !anagrafiche.mezzi.length) await caricaAnagrafiche();
+  // il luogo del cantiere: quello salvato nel report, altrimenti quello attuale in anagrafica
+  const c = anagrafiche.cantieri.find((x) => x.id === r.cantiereId);
+  const rep = { ...r, cantiereLuogo: r.cantiereLuogo || (c ? luogoCantiere(c.raw) : '') };
+  anteprimaGiornale(rep, { dipendenti: anagrafiche.dipendenti, mezzi: anagrafiche.mezzi });
 }
 
 async function eliminaDialog(r, chiudiSheet) {
@@ -472,20 +543,30 @@ async function renderAnag(tipo) {
     if (tipo === 'cantieri') elementi = await getCantieri();
     else if (tipo === 'mezzi') elementi = await getMezzi();
     else {
-      [elementi, anagQualifiche, anagCatalogo] = await Promise.all([getDipendenti(), getTutteLeQualifiche(), getCatalogo()]);
+      [elementi, anagQualifiche, anagCatalogo, firme] = await Promise.all([getDipendenti(), getTutteLeQualifiche(), getCatalogo(), getFirme()]);
     }
 
     // aggiorna cache in memoria per il form report
     anagrafiche[tipo] = elementi;
 
+    const testa = tipo === 'cantieri'
+      ? `<button class="btn btn-soft" id="anag-nuovo-cantiere" style="margin-bottom:12px">Nuovo cantiere</button>`
+      : `<div style="display:flex;justify-content:flex-end;margin-bottom:10px">
+           <button class="btn btn-outline btn-sm" id="anag-modello">Carica elenco del modello cartaceo</button></div>`;
+    const collegaTesta = () => {
+      $('#anag-nuovo-cantiere')?.addEventListener('click', () => aggiungiVoceDialog('cantieri'));
+      $('#anag-modello')?.addEventListener('click', () => importaModelloDialog(tipo));
+    };
+
     if (!elementi.length) {
       vuoto(body, `Nessun ${ETICH[tipo].sing}`, 'Premi il pulsante + in basso a destra per aggiungerne uno.');
+      body.insertAdjacentHTML('afterbegin', testa); collegaTesta();
       return;
     }
 
-    if (tipo === 'dipendenti') { renderDipendenti(elementi); return; }
+    if (tipo === 'dipendenti') { renderDipendenti(elementi); body.insertAdjacentHTML('afterbegin', testa); collegaTesta(); return; }
 
-    body.innerHTML = elementi.map((e) => `
+    body.innerHTML = testa + elementi.map((e) => `
       <div class="data-row">
         <div class="data-row-info"><div class="data-row-name">${esc(e.nome)}</div>${e.sub ? `<div class="data-row-sub">${esc(e.sub)}</div>` : ''}</div>
         <button class="data-row-edit" data-edit="${esc(e.id)}" aria-label="Modifica">✎</button>
@@ -496,6 +577,7 @@ async function renderAnag(tipo) {
       b.addEventListener('click', () => modificaVoceDialog(tipo, elementi.find((x) => x.id === b.dataset.edit))));
     body.querySelectorAll('[data-del]').forEach((b) =>
       b.addEventListener('click', () => eliminaVoceDialog(tipo, elementi.find((x) => x.id === b.dataset.del))));
+    collegaTesta();
   } catch (e) {
     console.error(e);
     erroreBox(body, `Impossibile caricare. ${e.message || ''}`);
@@ -519,7 +601,13 @@ function renderDipendenti(elementi) {
         ? `<div class="chip-list" style="margin:2px 0 12px">${voci.map((v, i) =>
             `<span class="chip">${esc(v.testo)}<button type="button" data-qdel="${esc(d.id)}:${i}" aria-label="Rimuovi">&times;</button></span>`).join('')}</div>`
         : `<p style="color:var(--text-light);font-style:italic;font-size:12.5px;margin:2px 0 12px">Nessuna qualifica assegnata</p>`}
-      <button class="btn btn-soft btn-sm" data-qadd="${esc(d.id)}">Assegna qualifica</button>
+      ${firme[d.id]?.img
+        ? `<img class="firma-thumb" src="${esc(firme[d.id].img)}" alt="Firma di ${esc(d.nome)}">`
+        : `<p style="color:var(--text-light);font-style:italic;font-size:12.5px;margin:0 0 12px">Nessuna firma salvata</p>`}
+      <div class="btn-row">
+        <button class="btn btn-soft btn-sm" data-qadd="${esc(d.id)}">Assegna qualifica</button>
+        <button class="btn btn-outline btn-sm" data-firma="${esc(d.id)}">${firme[d.id]?.img ? 'Cambia firma' : 'Aggiungi firma'}</button>
+      </div>
     </div>`;
   }).join('');
 
@@ -529,6 +617,8 @@ function renderDipendenti(elementi) {
     b.addEventListener('click', () => eliminaVoceDialog('dipendenti', elementi.find((x) => x.id === b.dataset.del))));
   body.querySelectorAll('[data-qadd]').forEach((b) =>
     b.addEventListener('click', () => assegnaQualifica(elementi.find((x) => x.id === b.dataset.qadd))));
+  body.querySelectorAll('[data-firma]').forEach((b) =>
+    b.addEventListener('click', () => firmaDipendenteDialog(elementi.find((x) => x.id === b.dataset.firma))));
   body.querySelectorAll('[data-qdel]').forEach((b) =>
     b.addEventListener('click', () => {
       const [id, i] = b.dataset.qdel.split(':');
@@ -536,7 +626,90 @@ function renderDipendenti(elementi) {
     }));
 }
 
+/* ------------------------------------------------------------- cantieri -- */
+
+const campiCantiere = (c = {}) => [
+  { name: 'nome', label: 'Nome cantiere', required: true, value: c.nome || '', placeholder: 'Es. Santa Caterina' },
+  { name: 'indirizzo', label: 'Indirizzo', value: c.indirizzo || '', placeholder: 'Es. Via Santa Caterina da Siena' },
+  { name: 'comune', label: 'Comune (Provincia)', value: c.comune || '', placeholder: 'Es. San Martino Valle Caudina (AV)' },
+  { name: 'committente', label: 'Committente', value: c.committente || '', hint: 'Facoltativo. Indirizzo e comune compaiono nel giornale di cantiere.' }
+];
+
+/** Crea un nuovo cantiere (anche l'operaio). Ritorna la voce pronta per il form, o null. */
+async function nuovoCantiereDialog() {
+  const val = await form({ titolo: 'Nuovo cantiere', testoOk: 'Crea cantiere', campi: campiCantiere() });
+  if (!val) return null;
+  const esiste = anagrafiche.cantieri.find((c) => c.nome.trim().toLowerCase() === val.nome.toLowerCase());
+  if (esiste) { toast('Esiste già un cantiere con questo nome: l’ho selezionato.', 'info'); return esiste; }
+  try {
+    const ref = creaVoce('cantieri', val);
+    // offline la scrittura resta in coda: non serve aspettarla per usare il cantiere
+    await Promise.race([ref, new Promise((r) => setTimeout(r, 2500))]);
+    const voce = { id: ref.id, nome: val.nome, sub: luogoCantiere(val) || val.committente, luogo: luogoCantiere(val), raw: { ...val, attivo: true } };
+    anagrafiche.cantieri = [...anagrafiche.cantieri, voce].sort((a, b) => a.nome.localeCompare(b.nome, 'it'));
+    toast('Cantiere creato.');
+    return voce;
+  } catch (e) { toast(messaggioErrore(e), 'danger'); return null; }
+}
+
+async function modificaCantiereDialog(voce) {
+  const val = await form({ titolo: 'Modifica cantiere', testoOk: 'Salva', campi: campiCantiere(voce.raw) });
+  if (!val) return;
+  try { await aggiornaVoce('cantieri', voce.id, val); toast('Modifiche salvate.'); renderAnag('cantieri'); caricaAnagrafiche(); }
+  catch (e) { toast(messaggioErrore(e), 'danger'); }
+}
+
+/* ----------------------------------------------------- elenchi modello -- */
+
+async function importaModelloDialog(tipo) {
+  const ok = await conferma({ titolo: 'Caricare l’elenco del modello?',
+    messaggio: tipo === 'dipendenti'
+      ? 'Aggiunge i dipendenti prestampati sul modello cartaceo (Lama, Izzo, Piscitelli, Barbato M., Barbato A.) e li mette nello stesso ordine del giornale.'
+      : 'Aggiunge gli automezzi prestampati sul modello cartaceo (Mitsubishi Fuso, Peugeot Partner, Fiat Panda, …) nello stesso ordine del giornale.',
+    testoOk: 'Carica elenco' });
+  if (!ok) return;
+  try {
+    const n = await importaElencoModello(tipo);
+    toast(n ? `Aggiunte ${n} voci dal modello.` : 'Elenco già completo: ordine aggiornato.');
+    renderAnag(tipo); caricaAnagrafiche();
+  } catch (e) { toast(messaggioErrore(e), 'danger'); }
+}
+
+/* --------------------------------------------------- firme dipendenti --- */
+
+async function firmaDipendenteDialog(dip) {
+  if (!dip) return;
+  const DISEGNA = 'disegna', FOTO = 'foto', TOGLI = 'togli';
+  const elementi = [
+    { id: DISEGNA, nome: '✍️ Firma sullo schermo', sub: 'Il dipendente firma col dito sul telefono' },
+    { id: FOTO, nome: '📷 Carica foto della firma', sub: 'Foto di una firma su carta: lo sfondo viene tolto' },
+    ...FIRME_PREDEFINITE.map((f) => ({ id: f.id, nome: `🗂️ ${f.nome}`, sub: 'Usa la firma già presente nella cartella' })),
+    ...(firme[dip.id] ? [{ id: TOGLI, nome: '🗑️ Rimuovi la firma salvata', sub: '' }] : [])
+  ];
+  const r = await scegli({ titolo: `Firma di ${dip.nome}`, elementi, multiplo: false });
+  if (!r || !r.length) return;
+  const scelto = r[0].id;
+  try {
+    if (scelto === TOGLI) {
+      await eliminaFirma(dip.id); delete firme[dip.id];
+      toast('Firma rimossa.'); renderAnag('dipendenti'); return;
+    }
+    let img = null;
+    if (scelto === DISEGNA) img = await padFirma({ titolo: 'Nuova firma', nome: dip.nome });
+    else if (scelto === FOTO) {
+      img = await scegliFotoFirma();
+      if (!img) { toast('Nessuna firma rilevata nella foto.', 'warn'); return; }
+    } else img = FIRME_PREDEFINITE.find((f) => f.id === scelto)?.img;
+    if (!img) return;
+    await salvaFirma(dip.id, dip.nome, img);
+    firme[dip.id] = { img, nome: dip.nome };
+    toast(`Firma salvata per ${dip.nome}.`);
+    renderAnag('dipendenti');
+  } catch (e) { toast(messaggioErrore(e), 'danger'); }
+}
+
 async function aggiungiVoceDialog(tipo) {
+  if (tipo === 'cantieri') { if (await nuovoCantiereDialog()) renderAnag('cantieri'); return; }
   const et = ETICH[tipo];
   const val = await form({ titolo: `Nuovo ${et.sing}`, testoOk: 'Aggiungi', campi: [
     { name: 'nome', label: et.labelNome, required: true },
@@ -552,6 +725,7 @@ async function aggiungiVoceDialog(tipo) {
 
 async function modificaVoceDialog(tipo, voce) {
   if (!voce) return;
+  if (tipo === 'cantieri') { modificaCantiereDialog(voce); return; }
   const et = ETICH[tipo];
   const val = await form({ titolo: `Modifica ${et.sing}`, testoOk: 'Salva', campi: [
     { name: 'nome', label: et.labelNome, value: voce.nome, required: true },

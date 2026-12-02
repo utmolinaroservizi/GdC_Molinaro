@@ -146,7 +146,7 @@ const login=async(page,email,pw)=>{
   await page.click('#fab');
   await page.waitForSelector('.modal-backdrop input[name="nome"]');
   await page.fill('.modal-backdrop input[name="nome"]','Nuovo Cantiere Test');
-  await page.fill('.modal-backdrop input[name="sub"]','Via Test 1');
+  await page.fill('.modal-backdrop input[name="indirizzo"]','Via Test 1');
   await page.click('.modal-backdrop [data-a="ok"]');
   await page.waitForTimeout(700);
   const cant=await page.evaluate(()=>Object.values(globalThis.__FINTO__.db['[DEFAULT]'].cantieri));

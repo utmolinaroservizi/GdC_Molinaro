@@ -24,14 +24,26 @@ async function elenco(nomeCol, mappaSub) {
         nome: (dati.nome || '').trim() || '(senza nome)',
         sub: mappaSub ? mappaSub(dati) : '',
         attivo: dati.attivo !== false,
+        ordine: Number.isFinite(dati.ordine) ? dati.ordine : null,
         raw: dati
       };
     })
     .filter((x) => x.attivo)
-    .sort((a, b) => ord(a.nome, b.nome));
+    // prima chi ha un ordine (es. l'ordine del modello cartaceo), poi alfabetico
+    .sort((a, b) => {
+      if (a.ordine !== null && b.ordine !== null) return a.ordine - b.ordine;
+      if (a.ordine !== null) return -1;
+      if (b.ordine !== null) return 1;
+      return ord(a.nome, b.nome);
+    });
 }
 
-export const getCantieri   = () => elenco(COL.cantieri,   (d) => d.indirizzo || d.committente || d.comune || '');
+/** Indirizzo completo del cantiere, come compare sul giornale cartaceo. */
+export function luogoCantiere(d = {}) {
+  return [d.indirizzo, d.comune].map((x) => (x || '').trim()).filter(Boolean).join(', ');
+}
+
+export const getCantieri   = () => elenco(COL.cantieri,   (d) => luogoCantiere(d) || d.committente || '');
 export const getDipendenti = () => elenco(COL.dipendenti, (d) => d.mansione || d.ruolo || '');
 export const getMezzi      = () => elenco(COL.mezzi,      (d) => d.targa || d.tipo || '');
 
@@ -40,9 +52,12 @@ export async function getAnagrafiche() {
   return { cantieri, dipendenti, mezzi };
 }
 
+/* L'id è generato subito (anche offline): la promessa porta con sé `.id`. */
 export function creaVoce(tipo, dati) {
-  const nomeCol = COL[tipo];
-  return addDoc(collection(db, nomeCol), { ...dati, attivo: true, creatoIl: serverTimestamp() });
+  const ref = doc(collection(db, COL[tipo]));
+  const scrittura = setDoc(ref, { ...dati, attivo: true, creatoIl: serverTimestamp() });
+  scrittura.id = ref.id;
+  return scrittura;
 }
 export function aggiornaVoce(tipo, id, dati) {
   return updateDoc(doc(db, COL[tipo], id), dati);
@@ -59,11 +74,13 @@ export async function creaReport(dati, autore) {
     data:         dati.data,
     cantiereId:   dati.cantiereId,
     cantiereNome: dati.cantiereNome || '',
+    cantiereLuogo: dati.cantiereLuogo || '',
     spese:        (dati.spese || '').trim(),
     materiali:    (dati.materiali || '').trim(),
     descrizione:  (dati.descrizione || '').trim(),
     dipendenti:   (dati.dipendenti || []).map(({ id, nome }) => ({ id, nome })),
     mezzi:        (dati.mezzi || []).map(({ id, nome }) => ({ id, nome })),
+    firma:        dati.firma || null,
     creatoDa:     autore.uid,
     creatoDaNome: autore.nome,
     creatoIl:     serverTimestamp(),
@@ -109,6 +126,52 @@ export async function getReportFiltrati({ cantiereId, dal, al, stato, quanti = 4
       if (stato && r.stato !== stato) return false;
       return true;
     });
+}
+
+/* ================================================================= FIRME === */
+/* Una firma per dipendente (immagine PNG trasparente in data URL), più le
+   firme già presenti nella cartella assets/firme. Nel report viene salvata
+   una copia della firma usata, così il giornale resta identico nel tempo. */
+
+export const FIRME_PREDEFINITE = [
+  { id: 'cartella-firma-1', nome: 'Firma presente nella cartella', img: 'assets/firme/firma-1.png' }
+];
+
+export async function getFirme() {
+  const snap = await getDocs(collection(db, COL.firme));
+  const mappa = {};
+  snap.docs.forEach((d) => { mappa[d.id] = { id: d.id, ...d.data() }; });
+  return mappa;
+}
+
+export function salvaFirma(dipId, nome, img) {
+  return setDoc(doc(db, COL.firme, dipId), { dipendenteId: dipId, nome, img, aggiornatoIl: serverTimestamp() });
+}
+
+export const eliminaFirma = (dipId) => deleteDoc(doc(db, COL.firme, dipId));
+
+/* ===================================================== ELENCHI DEL MODELLO = */
+/* Le righe prestampate del modello cartaceo "Giornale di Cantiere". */
+
+export const MODELLO = {
+  dipendenti: ['LAMA PELLEGRINO', 'IZZO GIUSEPPE', 'PISCITELLI ANTONIO', 'BARBATO MARIO', 'BARBATO ANTONIO'],
+  mezzi: ['MITSUBISHI FUSO', 'PEUGEOT PARTNER', 'FIAT PANDA', 'MERCEDES ATEGO', 'DAILY PALFINGER',
+          'DAILY 60C15', 'EUROCARGO 180E28', 'TOYOTA HILUX', 'PEUGEOT BIPPER']
+};
+
+/** Aggiunge le voci del modello che mancano e ne fissa l'ordine. Ritorna quante ne ha create. */
+export async function importaElencoModello(tipo) {
+  const nomi = MODELLO[tipo];
+  const snap = await getDocs(collection(db, COL[tipo]));
+  const esistenti = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  const chiave = (s) => (s || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  let creati = 0;
+  for (let i = 0; i < nomi.length; i++) {
+    const gia = esistenti.find((e) => chiave(e.nome) === chiave(nomi[i]));
+    if (gia) await updateDoc(doc(db, COL[tipo], gia.id), { ordine: i + 1, attivo: true });
+    else { await addDoc(collection(db, COL[tipo]), { nome: nomi[i], ordine: i + 1, attivo: true, creatoIl: serverTimestamp() }); creati++; }
+  }
+  return creati;
 }
 
 /* ============================================================ QUALIFICHE === */

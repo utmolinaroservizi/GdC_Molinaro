@@ -61,5 +61,6 @@ export const COL = {
   mezzi:      'mezzi',
   report:     'report',
   qualifiche: 'qualifiche',
-  catalogo:   'catalogo_qualifiche'
+  catalogo:   'catalogo_qualifiche',
+  firme:      'firme'
 };

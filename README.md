@@ -20,12 +20,22 @@ Magazzino.
 - **Dettatura vocale** su spese, materiali e descrizione (un pulsante avvia, uno ferma)
 - Salvataggio automatico della bozza; invio anche **senza rete** (coda offline)
 - Storico dei propri report, modificabili finché non approvati
+- **Firma addetto** nel report: firma salvata di un dipendente, firma della
+  cartella `assets/firme/`, foto di una firma su carta (sfondo rimosso) o firma
+  col dito sullo schermo
+- **Nuovo cantiere** direttamente dal selettore del report o dalla Home
+- **Giornale di cantiere PDF** identico al modello cartaceo (logo, tabelle,
+  caselle con X, descrizione a punti, firma): dal dettaglio del report →
+  «Giornale di cantiere (PDF)» → *Scarica PDF* o *Stampa*
 
 **Responsabile**
 
 - Tutti i report con filtri per cantiere, periodo e stato; approvazione ed export CSV
 - **Anagrafiche**: cantieri, dipendenti, mezzi (creazione, modifica, disattivazione)
 - **Qualifiche**: assegnazione di specializzazioni ai dipendenti, con catalogo riutilizzabile
+- **Firme dei dipendenti**: «Aggiungi firma» sulla scheda del dipendente
+- **Carica elenco del modello cartaceo**: inserisce dipendenti e automezzi
+  prestampati sul modello, nello stesso ordine del giornale
 - **Statistiche**: report per cantiere, presenze, utilizzo mezzi
 - **Gestione utenti**: creazione accessi, cambio ruolo, attivazione
 
@@ -44,6 +54,8 @@ molinaro-cantieri/
 │   ├── store.js        Firestore: report, anagrafiche, qualifiche, statistiche, CSV
 │   ├── ui.js           toast, modali bottom-sheet, selettori, date
 │   ├── dettatura.js    dettatura vocale (Web Speech API)
+│   ├── giornale.js     giornale di cantiere A4 (anteprima, PDF, stampa)
+│   ├── firma.js        firma disegnata o da foto (PNG trasparente)
 │   └── app.js          orchestratore della SPA
 ├── assets/             logo e icone Molinaro (ripresi dal Magazzino)
 ├── manifest.json       installazione PWA

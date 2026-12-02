@@ -5,16 +5,16 @@
    Dopo ogni modifica ai file, incrementa VERSIONE.
    ========================================================================== */
 
-const VERSIONE = 'v2';
+const VERSIONE = 'v3';
 const CACHE = `molinaro-cantieri-${VERSIONE}`;
 
 const GUSCIO = [
   './', './index.html', './app.html',
   './css/app.css',
   './js/firebase.js', './js/auth.js', './js/store.js', './js/ui.js',
-  './js/dettatura.js', './js/app.js',
+  './js/dettatura.js', './js/app.js', './js/giornale.js', './js/firma.js',
   './manifest.json',
-  './assets/logo-molinaro.png', './assets/icon-192.png', './assets/icon-512.png', './assets/icon-maskable-512.png'
+  './assets/logo-molinaro.png', './assets/logo-giornale.jpg', './assets/firme/firma-1.png', './assets/icon-192.png', './assets/icon-512.png', './assets/icon-maskable-512.png'
 ];
 
 self.addEventListener('install', (e) => {
@@ -42,8 +42,9 @@ self.addEventListener('fetch', (e) => {
 
   if (IGNORA.some((d) => url.hostname.endsWith(d))) return;
 
-  // SDK Firebase + font Google: versionati/immutabili → cache-first
-  if (url.hostname === SDK || url.hostname.endsWith('gstatic.com') || url.hostname.endsWith('googleapis.com')) {
+  // SDK Firebase + font Google + libreria PDF: versionati/immutabili → cache-first
+  if (url.hostname === SDK || url.hostname.endsWith('gstatic.com') || url.hostname.endsWith('googleapis.com')
+      || url.hostname === 'cdnjs.cloudflare.com') {
     e.respondWith(caches.match(req).then((c) => c || fetch(req).then((r) => {
       if (r.ok) { const cp = r.clone(); caches.open(CACHE).then((ch) => ch.put(req, cp)); }
       return r;

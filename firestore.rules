@@ -20,7 +20,14 @@ service cloud.firestore {
     }
 
     /* --- Anagrafiche gestite dal responsabile, lette da tutti gli attivi --- */
-    match /cantieri/{id}   { allow read: if attivo(); allow write: if responsabile(); }
+    /* Cantieri: anche l'operaio può crearne uno nuovo dal report (solo attivo);
+       modifica ed eliminazione restano al responsabile. */
+    match /cantieri/{id}   {
+      allow read: if attivo();
+      allow create: if responsabile()
+                    || (attivo() && request.resource.data.nome is string && request.resource.data.attivo == true);
+      allow update, delete: if responsabile();
+    }
     match /dipendenti/{id} { allow read: if attivo(); allow write: if responsabile(); }
     match /mezzi/{id}      { allow read: if attivo(); allow write: if responsabile(); }
 
@@ -39,6 +46,9 @@ service cloud.firestore {
     /* --- Qualifiche e catalogo --- */
     match /qualifiche/{dipId}    { allow read: if attivo(); allow write: if responsabile(); }
     match /catalogo_qualifiche/{id} { allow read: if attivo(); allow write: if responsabile(); }
+
+    /* --- Firme dei dipendenti (usate sul giornale di cantiere) --- */
+    match /firme/{dipId} { allow read: if attivo(); allow write: if responsabile(); }
 
     /* --- Tutto il resto chiuso --- */
     match /{document=**} { allow read, write: if false; }

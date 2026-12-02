@@ -89,6 +89,7 @@
   <div class="card">
     <button class="btn btn-green" data-goto="nuovo">Nuovo report giornaliero</button>
     <button class="btn btn-outline" data-goto="report">I miei report</button>
+    <button class="btn btn-soft mt-8" id="btn-home-cantiere" type="button">Nuovo cantiere</button>
   </div>
   <div id="home-resp" class="hidden">
     <div class="section-label">Riepilogo</div>
@@ -151,6 +152,17 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="9 18 15 12 9 6"/></svg>
     </button>
     <div class="chip-list" id="chip-mezzi"></div>
+  </div>
+
+  <div class="card">
+    <label style="margin:0">Firma addetto Molinaro S.r.l.</label>
+    <div class="firma-box" id="firma-box"><span class="vuota">Nessuna firma</span></div>
+    <div class="btn-row">
+      <button class="btn btn-soft btn-sm" id="btn-firma-scegli" type="button">Scegli firma</button>
+      <button class="btn btn-outline btn-sm" id="btn-firma-disegna" type="button">Firma ora</button>
+      <button class="btn btn-outline btn-sm hidden" id="btn-firma-togli" type="button">Rimuovi</button>
+    </div>
+    <span class="form-hint" id="firma-nome"></span>
   </div>
 
   <div id="nuovo-err"></div>

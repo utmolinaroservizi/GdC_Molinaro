@@ -14,7 +14,7 @@ export function serverTimestamp() { return new Date(); }
 
 export function collection(db, nome) { return { tipo: 'coll', app: db.appName, nome }; }
 export function doc(db, nome, id) {
-  if (db && db.tipo === 'coll') return { tipo: 'doc', app: db.app, nome: db.nome, id: nome };
+  if (db && db.tipo === 'coll') return { tipo: 'doc', app: db.app, nome: db.nome, id: nome || 'doc-' + Math.random().toString(36).slice(2, 9) };
   return { tipo: 'doc', app: db.appName, nome, id };
 }
 export function query(base, ...vincoli) { return { ...base, vincoli }; }
