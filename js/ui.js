@@ -104,7 +104,7 @@ export function scegli({ titolo, elementi, selezionati = [], multiplo = true }) 
         <span class="modal-title">${esc(titolo)}</span>
         <button class="modal-close" type="button" aria-label="Chiudi">${ICON_X}</button>
       </div>
-      <div class="modal-search">
+      <div class="modal-search${elementi.length <= 6 ? ' hidden' : ''}">
         <input type="search" placeholder="Cerca…" autocomplete="off" aria-label="Cerca">
       </div>
       <div class="modal-body"></div>
@@ -132,6 +132,7 @@ export function scegli({ titolo, elementi, selezionati = [], multiplo = true }) 
             <span class="pick-name">${esc(e.nome)}</span>
             ${e.sub ? `<span class="pick-sub">${esc(e.sub)}</span>` : ''}
           </span>
+          ${e.img ? `<img class="pick-img" src="${esc(e.img)}" alt="">` : ''}
         </button>`).join('');
     }
 
@@ -152,7 +153,7 @@ export function scegli({ titolo, elementi, selezionati = [], multiplo = true }) 
     }
 
     disegna();
-    if (window.matchMedia('(min-width:720px)').matches) ricerca.focus();
+    if (elementi.length > 6 && window.matchMedia('(min-width:720px)').matches) ricerca.focus();
   });
 }
 

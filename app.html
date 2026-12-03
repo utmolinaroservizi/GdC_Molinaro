@@ -4,14 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
 <title>Molinaro ESCo — Cantieri</title>
-<meta name="theme-color" content="#4DAB3D">
+<meta name="theme-color" content="#F3F4F1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
@@ -28,9 +28,8 @@
   <button class="hamburger-btn" id="hamburger-btn" style="display:none" aria-label="Menu">
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
   </button>
-  <img src="assets/logo-molinaro.png" class="header-logo" alt="Molinaro ESCo">
-  <div class="header-divider"></div>
-  <div><div class="header-title">Cantieri</div><div class="header-sub">ESCo · Energy</div></div>
+  <img src="assets/logo-molinaro.png" class="header-logo" alt="Molinaro">
+  <div class="header-brand"><span class="header-brand-name">MOLINARO</span><span class="header-brand-sub">Giornale di cantiere</span></div>
   <div class="header-spacer"></div>
   <div class="header-user" id="header-user" title="Esci">
     <div class="header-user-avatar" id="user-avatar">?</div>
@@ -86,10 +85,12 @@
     <div class="hero-meta" id="home-meta"></div>
   </div>
   <div class="section-label">Azioni rapide</div>
-  <div class="card">
-    <button class="btn btn-green" data-goto="nuovo">Nuovo report giornaliero</button>
+  <div class="quick">
+    <button class="btn btn-green" data-goto="nuovo">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      Nuovo report giornaliero</button>
     <button class="btn btn-outline" data-goto="report">I miei report</button>
-    <button class="btn btn-soft mt-8" id="btn-home-cantiere" type="button">Nuovo cantiere</button>
+    <button class="btn btn-outline" id="btn-home-cantiere" type="button">Nuovo cantiere</button>
   </div>
   <div id="home-resp" class="hidden">
     <div class="section-label">Riepilogo</div>
@@ -155,7 +156,8 @@
   </div>
 
   <div class="card">
-    <label style="margin:0">Firma addetto Molinaro S.r.l.</label>
+    <span class="card-label">Firma addetto Molinaro S.r.l.</span>
+    <span class="card-sub">Compare sul giornale di cantiere, sotto «Firma addetto».</span>
     <div class="firma-box" id="firma-box"><span class="vuota">Nessuna firma</span></div>
     <div class="btn-row">
       <button class="btn btn-soft btn-sm" id="btn-firma-scegli" type="button">Scegli firma</button>

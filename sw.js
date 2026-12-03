@@ -5,7 +5,7 @@
    Dopo ogni modifica ai file, incrementa VERSIONE.
    ========================================================================== */
 
-const VERSIONE = 'v3';
+const VERSIONE = 'v4';
 const CACHE = `molinaro-cantieri-${VERSIONE}`;
 
 const GUSCIO = [

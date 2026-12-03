@@ -683,7 +683,7 @@ async function firmaDipendenteDialog(dip) {
   const elementi = [
     { id: DISEGNA, nome: '✍️ Firma sullo schermo', sub: 'Il dipendente firma col dito sul telefono' },
     { id: FOTO, nome: '📷 Carica foto della firma', sub: 'Foto di una firma su carta: lo sfondo viene tolto' },
-    ...FIRME_PREDEFINITE.map((f) => ({ id: f.id, nome: `🗂️ ${f.nome}`, sub: 'Usa la firma già presente nella cartella' })),
+    ...FIRME_PREDEFINITE.map((f) => ({ id: f.id, nome: f.nome, sub: 'Usa la firma già presente nella cartella', img: f.img })),
     ...(firme[dip.id] ? [{ id: TOGLI, nome: '🗑️ Rimuovi la firma salvata', sub: '' }] : [])
   ];
   const r = await scegli({ titolo: `Firma di ${dip.nome}`, elementi, multiplo: false });

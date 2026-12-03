@@ -4,46 +4,49 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
 <title>Molinaro ESCo — Accesso Cantieri</title>
-<meta name="theme-color" content="#4DAB3D">
+<meta name="theme-color" content="#1B1F1D">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{
-  --brand-500:#4DAB3D;--brand-600:#3D8B2E;--brand-700:#2D6A21;
-  --brand-50:#EAF5E3;--brand-100:#D4ECCA;
-  --bg:#F7F8F5;--bg-card:#fff;--text:#1A1A1A;--text-muted:#5E6B5E;--text-light:#9AA39A;
-  --border:#E3E6DF;--radius-sm:10px;
-  --shadow-lg:0 1px 3px rgba(40,60,40,.04),0 24px 64px rgba(40,60,40,.14);
-  --shadow-brand:0 4px 12px rgba(77,171,61,.25);
-  --transition:.2s cubic-bezier(.25,.46,.45,.94);
+  --lime:#8CD03C;--brand-500:#5E9F22;--brand-600:#4F8A1A;--brand-700:#3C6A12;
+  --brand-50:#F2F8EA;--brand-100:#DFEFCB;--ink:#1D2220;--graphite:#5F6660;
+  --bg:#F3F4F1;--bg-card:#fff;--text:#1D2220;--text-muted:#5F6660;--text-light:#979D94;
+  --border:#E3E6E0;--radius-sm:12px;
+  --shadow-lg:0 2px 6px rgba(0,0,0,.08),0 30px 80px rgba(0,0,0,.35);
+  --shadow-brand:0 6px 18px rgba(94,159,34,.3);
+  --transition:.18s cubic-bezier(.25,.46,.45,.94);
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
-body{font-family:'DM Sans',-apple-system,sans-serif;min-height:100%;background:#4DAB3D;display:flex;align-items:center;justify-content:center;padding:24px;-webkit-font-smoothing:antialiased}
-.login-card{width:100%;max-width:400px;background:var(--bg-card);border:1px solid var(--border);border-radius:24px;box-shadow:var(--shadow-lg);padding:32px 26px 28px;text-align:center;position:relative;overflow:hidden}
-.login-card::before{content:"";position:absolute;top:0;left:28px;right:28px;height:4px;border-radius:0 0 4px 4px;background:linear-gradient(90deg,var(--brand-500),var(--brand-700))}
-.login-logo{height:50px;object-fit:contain;margin-bottom:20px}
-.login-eyebrow{font-size:10px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--brand-500)}
-.login-title{font-size:24px;font-weight:700;color:var(--text);margin-top:8px;letter-spacing:-.5px;line-height:1.15}
-.login-subtitle{font-size:13px;color:var(--text-muted);margin:10px auto 28px;max-width:300px;line-height:1.5;font-weight:500}
+body{font-family:'Plus Jakarta Sans','DM Sans',-apple-system,sans-serif;min-height:100%;display:flex;align-items:center;justify-content:center;padding:24px;-webkit-font-smoothing:antialiased;
+  background:radial-gradient(70% 60% at 85% 10%,rgba(140,208,60,.30) 0%,transparent 60%),radial-gradient(60% 50% at 0% 100%,rgba(140,208,60,.14) 0%,transparent 60%),linear-gradient(150deg,#262C29 0%,#151917 100%)}
+.login-card{width:100%;max-width:410px;background:var(--bg-card);border-radius:28px;box-shadow:var(--shadow-lg);padding:34px 28px 26px;text-align:center;position:relative;overflow:hidden}
+.login-logo{height:58px;object-fit:contain;margin-bottom:14px}
+.login-brand{font-size:15px;font-weight:800;letter-spacing:.24em;color:var(--graphite)}
+.login-eyebrow{display:inline-flex;align-items:center;gap:7px;margin-top:18px;padding:5px 12px;border-radius:99px;background:var(--brand-50);font-size:10.5px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--brand-600)}
+.login-eyebrow::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--lime)}
+.login-title{font-size:26px;font-weight:800;color:var(--text);margin-top:12px;letter-spacing:-.6px;line-height:1.15}
+.login-subtitle{font-size:13.5px;color:var(--text-muted);margin:10px auto 26px;max-width:300px;line-height:1.55;font-weight:500}
 .form-group{margin-bottom:14px;text-align:left}
-.form-group label{display:block;font-size:11px;font-weight:600;color:var(--text-muted);margin-bottom:5px;text-transform:uppercase;letter-spacing:.05em}
-.form-group input{width:100%;padding:12px 14px;border:1.5px solid var(--border);border-radius:var(--radius-sm);font-size:15px;font-family:inherit;background:var(--bg);color:var(--text);outline:none;transition:var(--transition)}
-.form-group input:focus{border-color:var(--brand-500);background:var(--bg-card);box-shadow:0 0 0 3px rgba(77,171,61,.1)}
+.form-group label{display:block;font-size:12.5px;font-weight:700;color:var(--text);margin-bottom:7px}
+.form-group input{width:100%;padding:13px 15px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:15px;font-family:inherit;background:var(--bg);color:var(--text);outline:none;transition:var(--transition)}
+.form-group input:focus{border-color:var(--brand-500);background:var(--bg-card);box-shadow:0 0 0 4px rgba(140,208,60,.2)}
 .form-group input::placeholder{color:var(--text-light)}
-.login-btn{width:100%;padding:14px;margin-top:6px;background:var(--brand-500);color:#fff;border:none;border-radius:var(--radius-sm);font-size:15px;font-weight:700;font-family:inherit;cursor:pointer;transition:var(--transition);box-shadow:var(--shadow-brand);display:flex;align-items:center;justify-content:center;gap:8px}
+.login-btn{width:100%;padding:15px;margin-top:8px;background:var(--brand-500);color:#fff;border:none;border-radius:var(--radius-sm);font-size:15px;font-weight:800;font-family:inherit;cursor:pointer;transition:var(--transition);box-shadow:var(--shadow-brand);display:flex;align-items:center;justify-content:center;gap:8px}
 .login-btn:hover{background:var(--brand-600)}
 .login-btn:active{transform:scale(.98)}
 .login-btn:disabled{opacity:.55;cursor:not-allowed;transform:none}
-.login-link{margin-top:12px;background:none;border:none;color:var(--brand-600);font-size:12.5px;font-weight:600;font-family:inherit;cursor:pointer;text-decoration:underline}
-.login-error{margin-top:14px;padding:11px 14px;background:#FDF5F5;border:1px solid #F0C0C0;border-radius:var(--radius-sm);color:#B33A3A;font-size:13px;font-weight:500;text-align:left;display:none}
+.login-link{margin-top:14px;background:none;border:none;color:var(--text-muted);font-size:13px;font-weight:600;font-family:inherit;cursor:pointer}
+.login-link:hover{color:var(--brand-600);text-decoration:underline}
+.login-error{margin-top:14px;padding:11px 14px;background:#FDF3F2;border:1px solid #F3C9C4;border-radius:var(--radius-sm);color:#C0392B;font-size:13px;font-weight:500;text-align:left;display:none}
 .login-error.show{display:block}
-.login-footer{margin-top:22px;padding-top:16px;border-top:1px solid var(--border);font-size:11px;color:var(--text-light);font-weight:500}
+.login-footer{margin-top:22px;padding-top:16px;border-top:1px solid var(--border);font-size:11.5px;color:var(--text-light);font-weight:600}
 .spinner{width:18px;height:18px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;display:none}
 @keyframes spin{to{transform:rotate(360deg)}}
 #rotate-overlay{display:none;position:fixed;inset:0;z-index:99999;background:#1a1a1a;color:#fff;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:40px;gap:18px}
@@ -63,8 +66,9 @@ body{font-family:'DM Sans',-apple-system,sans-serif;min-height:100%;background:#
 </div>
 
 <div class="login-card">
-  <img src="assets/logo-molinaro.png" class="login-logo" alt="Molinaro ESCo">
-  <div class="login-eyebrow">Molinaro ESCo</div>
+  <img src="assets/logo-molinaro.png" class="login-logo" alt="Molinaro">
+  <div class="login-brand">MOLINARO</div>
+  <div class="login-eyebrow">ESCo · Energy Service Company</div>
   <div class="login-title">Giornale di Cantiere</div>
   <div class="login-subtitle">Inserisci le tue credenziali per registrare i report giornalieri di cantiere.</div>
 
